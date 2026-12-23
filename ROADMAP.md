@@ -1,30 +1,32 @@
-# Roadmap — OLAF x CIEL Comparator
+# Roadmap — OLAF × CIEL
 
 > Les fonctionnalités et corrections listées ici sont prévues pour les prochaines versions de l'extension. L'ordre ne reflète pas nécessairement la priorité de développement.
 
 ---
 
-## 🐛 Corrections
+## 🚀 À venir
+
+- **Personnalisation** — Couleurs des contours au choix
 
 ---
-
-## 🚀 Fonctionnalités à venir
-
-- **Envoi des congés depuis CIEL** — Permettre la soumission de demandes de congés directement via l'interface CIEL sans passer par OLAF
-- **Personnalisation** — Personnalisation des couleurs d'outline
-
----
-
-## 🎨 Design
----
-
 
 ## ✅ Terminé
 
-- **Nouveau design** — Intégration de l'app au design de ciel
+### 0.5.1
 
-- **Bug sur certains noms de famille composés** — Correction d'un comportement anormal identifié sur ce planning
+- **Correspondances CIEL ↔ OLAF** — Repère sur les lignes sans agent OLAF, choix manuel de la correspondance
+- **Noms composés** — Rapprochement d'un nom composé côté CIEL avec un nom simple côté OLAF
+- **Visite guidée** — Tuto à la première utilisation, relançable depuis le panneau
 
-- **Intégration de la liste des remplas dans la page principale** — Affichage des remplaçants directement depuis la vue principale sans navigation supplémentaire
+### 0.5.0
 
-- **Meilleure visualisation de l'outline** — Amélioration de l'affichage du résumé/contour des plannings pour une lecture plus claire
+- **Compatibilité ECLAIR** — Nouvelle page du cahier, période libre, rechargement de la grille
+- **Chrome / Edge / Firefox** — Manifest V3 commun
+- **OLAF via la session du navigateur** — Identifiants facultatifs
+- **Nouveau design** — Panneau refait, intégré au style du cahier
+
+### Versions précédentes
+
+- **Envoi des congés depuis CIEL** — Demande de congé OLAF sans quitter le cahier
+- **Liste des remplas dans la page principale** — Étoiles sur les jours de repos avec demande de remplacement
+- **Meilleure visualisation des contours** — Pastilles et couleurs par état
