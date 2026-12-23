@@ -6,6 +6,62 @@
 class OlafClient {
   constructor() {
     this.EXCLUDED_IDS = [];
+    this.KEY_ALIASES = 'icn_agent_aliases';
+    this.KEY_CIEL_UNLINKED = 'icn_agent_ciel_unlinked';
+    this.lastOlafAgents = {};  // { idOlaf: nom OLAF } du dernier chargement
+    this.lastPending = [];     // agents OLAF sans correspondance CIEL
+    this.lastLinks = null;     // { idCiel: { state, olafId?, olafName? } } — null tant qu'OLAF n'est pas chargé
+    this._monthCache = new Map(); // "cible-année-mois" → HTML agenda (pour recalculer sans refaire les requêtes)
+  }
+
+  /**
+   * Correspondances manuelles OLAF → CIEL (noms différents : mariage, etc.).
+   * { idOlaf: idCiel } ; idCiel === null → agent OLAF ignoré. Aucun nom stocké.
+   */
+  async loadAliases() {
+    const r = await window.ICN_STORAGE.get(this.KEY_ALIASES);
+    const a = r[this.KEY_ALIASES];
+    return a && typeof a === 'object' ? a : {};
+  }
+
+  /** Agents CIEL déclarés « pas dans OLAF » : [idCiel]. Exclus du rapprochement automatique. */
+  async loadCielUnlinked() {
+    const r = await window.ICN_STORAGE.get(this.KEY_CIEL_UNLINKED);
+    const a = r[this.KEY_CIEL_UNLINKED];
+    return Array.isArray(a) ? a.map(String) : [];
+  }
+
+  /** Côté OLAF : associe un agent OLAF à un agent CIEL (null → agent OLAF ignoré). */
+  async setAlias(olafId, cielId) {
+    if (cielId === null) {
+      const a = await this.loadAliases();
+      a[olafId] = null;
+      await window.ICN_STORAGE.set({ [this.KEY_ALIASES]: a });
+      return;
+    }
+    await this.setLink(cielId, olafId);
+  }
+
+  /**
+   * Côté CIEL : fixe la correspondance d'une ligne du cahier.
+   * @param {string} cielId
+   * @param {string} target - id OLAF, 'auto' (rapprochement par le nom) ou 'none' (pas dans OLAF)
+   */
+  async setLink(cielId, target) {
+    cielId = String(cielId);
+    const a = await this.loadAliases();
+    // Une ligne CIEL ↔ un agent OLAF : on retire l'ancien lien manuel de cette ligne
+    for (const k of Object.keys(a)) if (a[k] !== null && String(a[k]) === cielId) delete a[k];
+    const unlinked = (await this.loadCielUnlinked()).filter(id => id !== cielId);
+    if (target === 'none') unlinked.push(cielId);
+    else if (target !== 'auto') a[String(target)] = cielId;
+    await window.ICN_STORAGE.set({ [this.KEY_ALIASES]: a, [this.KEY_CIEL_UNLINKED]: unlinked });
+  }
+
+  async removeAlias(olafId) {
+    const a = await this.loadAliases();
+    delete a[olafId];
+    await window.ICN_STORAGE.set({ [this.KEY_ALIASES]: a });
   }
 
   /**
@@ -52,7 +108,8 @@ class OlafClient {
   }
 
   /**
-   * Parse le HTML agenda d'un mois → Map(dateStr → [{agentId, agentName, classes, text}])
+   * Parse le HTML agenda d'un mois →
+   * { byDate: Map(dateStr → [{agentId, agentName, classes, text}]), agents: { idOlaf: nom } }
    */
   parseAgenda(agendaHtml, year, month, isWorkingDate) {
     const doc = new DOMParser().parseFromString(agendaHtml, 'text/html');
@@ -61,7 +118,7 @@ class OlafClient {
     doc.querySelectorAll('div[id^="nom_"]').forEach(div => {
       const m = div.id.match(/nom_(\d+)/);
       if (!m) return;
-      const name = (div.getAttribute('title') || '').split(/<br>|&lt;br&gt;/i)[0].trim();
+      const name = (div.getAttribute('title') || '').split(/<br>|<br>/i)[0].trim();
       if (name) agentNames[m[1]] = name;
     });
 
@@ -83,7 +140,76 @@ class OlafClient {
         text: (caseDiv.textContent || '').trim()
       });
     });
-    return byDate;
+    return { byDate, agents: agentNames };
+  }
+
+  /**
+   * Rapproche les agents OLAF des lignes CIEL du cahier affiché.
+   * Priorité aux liens manuels ; le rapprochement par le nom ne porte que sur
+   * les lignes CIEL ni liées manuellement ni déclarées « pas dans OLAF ».
+   * @returns {{ resolved: Map<string, string|null|false>, links: Object }}
+   *   resolved : idOlaf → idCiel | null (aucune correspondance) | false (ignoré)
+   *   links    : idCiel → { state:'auto'|'manual'|'unmatched'|'none', olafId?, olafName? }
+   */
+  _computeLinks(olafAgents, agents, aliases, unlinked) {
+    const matcher = window.ICN_AGENT_MATCHER;
+    const resolved = new Map();
+    const links = {};
+    const off = new Set(unlinked);
+
+    for (const [olafId, olafName] of Object.entries(olafAgents)) {
+      if (!(olafId in aliases)) continue;
+      const cielId = aliases[olafId];
+      if (cielId !== null && agents[cielId] && !links[cielId]) {
+        resolved.set(olafId, String(cielId));
+        links[cielId] = { state: 'manual', olafId, olafName };
+      } else {
+        resolved.set(olafId, false); // ignoré, ou lié à un agent absent du cahier affiché
+      }
+    }
+
+    const pool = Object.values(agents).filter(a => !links[a.id] && !off.has(String(a.id)));
+    const poolNames = pool.map(a => a.fullName);
+    for (const [olafId, olafName] of Object.entries(olafAgents)) {
+      if (resolved.has(olafId)) continue;
+      const name = matcher && poolNames.length ? matcher.findCielMatch(olafName, poolNames) : null;
+      const agent = name ? pool.find(a => a.fullName === name) : null;
+      resolved.set(olafId, agent ? String(agent.id) : null);
+      if (agent && !links[agent.id]) links[agent.id] = { state: 'auto', olafId, olafName };
+    }
+
+    for (const a of Object.values(agents)) {
+      if (!links[a.id]) links[a.id] = { state: off.has(String(a.id)) ? 'none' : 'unmatched' };
+    }
+    return { resolved, links };
+  }
+
+  /**
+   * Agents OLAF sans correspondance CIEL, avec les lignes CIEL elles-mêmes
+   * orphelines comme candidates (même initiale de prénom en premier).
+   * @returns {Array<{olafId, olafName, candidates:Array<{id, fullName}>, others:Array<{id, fullName}>}>}
+   */
+  _findPending(olafAgents, agents, resolved, links) {
+    const matcher = window.ICN_AGENT_MATCHER;
+    if (!matcher) return [];
+    const orphansCiel = Object.values(agents).filter(a => links[a.id].state === 'unmatched');
+    if (!orphansCiel.length) return [];
+
+    const hasInitial = (olafName) => /[A-Z]+\./.test(matcher.normalizeName(olafName));
+    const pending = [];
+    for (const [olafId, olafName] of Object.entries(olafAgents)) {
+      if (resolved.get(olafId) !== null) continue;
+      const candidates = [];
+      const others = [];
+      for (const a of orphansCiel) {
+        const first = a.firstName || matcher.parseCielName(a.fullName).firstName;
+        const item = { id: String(a.id), fullName: a.fullName };
+        if (first && hasInitial(olafName) && matcher.firstNameMatches(first, olafName)) candidates.push(item);
+        else others.push(item);
+      }
+      pending.push({ olafId, olafName, candidates, others });
+    }
+    return pending;
   }
 
   hasTPA(text, classes) {
@@ -96,27 +222,46 @@ class OlafClient {
 
   /**
    * Rapport pour une période (plusieurs mois possibles).
+   * { reuse } : repart des agendas déjà téléchargés (après un changement de
+   * correspondance, inutile de réinterroger OLAF).
    * @returns {{ok:boolean, days?:Array<{day_str, alpha:Object, beta:Object}>, error?:string}}
    */
-  async buildReport({ months, cible }) {
+  async buildReport({ months, cible, reuse = false }) {
     try {
       const cycleConfig = await window.ICN_CONST.getCycleConfig();
       const isWorkingDate = (d) => window.ICN_CONST.isWorkingDay(d, cycleConfig);
 
-      let cielAgentsList = [];
+      // Lignes du cahier affiché uniquement (le cache peut contenir d'autres équipes)
+      const agents = {};
       if (window.ICN_AGENTS) {
-        const agentsMap = await window.ICN_AGENTS.getAgentsList();
-        cielAgentsList = Object.values(agentsMap || {}).map(a => a.fullName);
+        const all = (await window.ICN_AGENTS.getAgentsList()) || {};
+        for (const id of window.ICN_AGENTS.detectPageAgents()) if (all[id]) agents[id] = all[id];
       }
 
-      const days = [];
+      if (!reuse) this._monthCache.clear();
+      const olafAgents = {};
+      const parsed = [];
       for (const { year, month } of months) {
-        const result = await this.fetchMonth({ year, month, cible });
-        if (!result.ok) return { ok: false, error: `OLAF : ${result.error}` };
-        const agendaHtml = result.data?.agenda;
-        if (!agendaHtml) return { ok: false, error: `OLAF : agenda vide (${month}/${year})` };
+        const key = `${cible}-${year}-${month}`;
+        let agendaHtml = this._monthCache.get(key);
+        if (!agendaHtml) {
+          const result = await this.fetchMonth({ year, month, cible });
+          if (!result.ok) return { ok: false, error: `OLAF : ${result.error}` };
+          agendaHtml = result.data?.agenda;
+          if (!agendaHtml) return { ok: false, error: `OLAF : agenda vide (${month}/${year})` };
+          this._monthCache.set(key, agendaHtml);
+        }
+        const { byDate, agents: names } = this.parseAgenda(agendaHtml, year, month, isWorkingDate);
+        Object.assign(olafAgents, names);
+        parsed.push(byDate);
+      }
 
-        const byDate = this.parseAgenda(agendaHtml, year, month, isWorkingDate);
+      const aliases = await this.loadAliases();
+      const unlinked = await this.loadCielUnlinked();
+      const { resolved, links } = this._computeLinks(olafAgents, agents, aliases, unlinked);
+
+      const days = [];
+      for (const byDate of parsed) {
         for (const [dateStr, cases] of byDate.entries()) {
           const alpha = {};
           const beta = {};
@@ -124,11 +269,11 @@ class OlafClient {
             if (c.agentName.startsWith('Agent_')) continue;
             if (this.hasTPA(c.text, c.classes)) continue;
 
-            let cielMatch = null;
-            if (cielAgentsList.length && window.ICN_AGENT_MATCHER) {
-              cielMatch = window.ICN_AGENT_MATCHER.findCielMatch(c.agentName, cielAgentsList);
-            }
-            const name = cielMatch || c.agentName;
+            // Agent OLAF sans ligne dans le cahier : rien à comparer (et son nom
+            // OLAF ne doit pas retomber par hasard sur celui d'une ligne CIEL)
+            const cielId = resolved.get(c.agentId);
+            if (!cielId) continue;
+            const name = agents[cielId].fullName;
 
             let status = null;
             if (c.classes.includes('statut_18')) status = 'validated';
@@ -140,7 +285,10 @@ class OlafClient {
           days.push({ day_str: dateStr, alpha, beta });
         }
       }
-      return { ok: true, days };
+      this.lastOlafAgents = olafAgents;
+      this.lastLinks = links;
+      this.lastPending = this._findPending(olafAgents, agents, resolved, links);
+      return { ok: true, days, pending: this.lastPending };
     } catch (error) {
       window.ICN_DEBUG.error('[ICN-OLAF] buildReport:', error);
       return { ok: false, error: error.message || String(error) };

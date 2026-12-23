@@ -94,7 +94,7 @@
     }
     
     // CIEL inclus dans OLAF avec un tiret après
-    const regex = new RegExp(`\\b${cielNorm}(?:-|\\s|$)`, 'i');
+    const regex = new RegExp(`\\b${escapeRegex(cielNorm)}(?:-|\\s|$)`, 'i');
     const regexMatch = regex.test(olafNorm);
     
     window.ICN_DEBUG.log(`[MATCHER]   Test regex \\b${cielNorm}(?:-|\\s|$): ${regexMatch}`);
@@ -108,13 +108,30 @@
     return false;
   }
 
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /**
+   * Cas inverse : nom composé côté CIEL ("DUPONT-MARTIN"), nom simple côté
+   * OLAF ("MARTIN C."). Une des parties du nom CIEL doit être un mot entier
+   * du texte OLAF.
+   */
+  function lastNameLooseMatches(cielLastName, olafText) {
+    const parts = normalizeName(cielLastName).split('-').filter(p => p.length >= 3);
+    if (parts.length < 2) return false;
+    const olafNorm = normalizeName(olafText);
+    return parts.some(p => new RegExp(`(?:^|[\\s-])${escapeRegex(p)}(?:-|\\s|$)`).test(olafNorm));
+  }
+
   /**
    * Vérifie si une personne CIEL match un texte OLAF
    * @param {string} cielFullName - Ex: "Kevin RICHARD"
    * @param {string} olafText - Ex: "RICHARD K."
+   * @param {boolean} [loose] - accepte aussi une seule partie d'un nom composé CIEL
    * @returns {boolean}
    */
-  function agentMatches(cielFullName, olafText) {
+  function agentMatches(cielFullName, olafText, loose = false) {
     window.ICN_DEBUG.log(`[MATCHER] ==== agentMatches ====`);
     window.ICN_DEBUG.log(`[MATCHER] CIEL: "${cielFullName}"`);
     window.ICN_DEBUG.log(`[MATCHER] OLAF: "${olafText}"`);
@@ -123,7 +140,8 @@
     window.ICN_DEBUG.log(`[MATCHER] Parsed CIEL:`, parsed);
     
     // Vérifier le nom de famille
-    const lastNameMatch = lastNameMatches(parsed.lastName, olafText);
+    const lastNameMatch = lastNameMatches(parsed.lastName, olafText)
+      || (loose && lastNameLooseMatches(parsed.lastName, olafText));
     if (!lastNameMatch) {
       window.ICN_DEBUG.log(`[MATCHER] ❌ Nom de famille ne matche pas`);
       return false;
@@ -158,11 +176,14 @@
     window.ICN_DEBUG.log(`[MATCHER] Recherche match pour OLAF: "${olafText}"`);
     window.ICN_DEBUG.log(`[MATCHER] Liste CIEL (${cielAgentsList.length} agents):`, cielAgentsList);
     
-    for (const cielName of cielAgentsList) {
-      const matches = agentMatches(cielName, olafText);
-      if (matches) {
-        window.ICN_DEBUG.log(`[MATCHER] 🎯 TROUVÉ! "${olafText}" → "${cielName}"`);
-        return cielName;
+    // Passe stricte d'abord, puis passe souple (nom composé côté CIEL seulement)
+    for (const loose of [false, true]) {
+      for (const cielName of cielAgentsList) {
+        const matches = agentMatches(cielName, olafText, loose);
+        if (matches) {
+          window.ICN_DEBUG.log(`[MATCHER] 🎯 TROUVÉ! "${olafText}" → "${cielName}"`);
+          return cielName;
+        }
       }
     }
     

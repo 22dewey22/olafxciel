@@ -1,51 +1,49 @@
-# OLAFxCIEL
+# OLAF × CIEL
 
-Extension navigateur (Manifest V3, Chrome / Edge / Firefox) qui intègre les données de planning OLAF directement dans le cahier CIEL / ECLAIR, sur `icnagenda.fr/ciel/`.
+Extension navigateur qui compare le cahier **CIEL / ECLAIR** avec le planning **OLAF**, directement dans la grille du cahier : un congé ou un stage posé d'un côté et pas de l'autre se voit tout de suite.
 
-**Version 0.5.0** — Compatible Chrome / Edge et Firefox 121+
+**Version 0.5.1** · Manifest V3 · Chrome, Edge et Firefox 121+ · [Changelog](CHANGELOG.md)
+
+> Projet personnel, non officiel : il n'est ni édité ni soutenu par les éditeurs de CIEL / ECLAIR ou d'OLAF. Il nécessite un compte sur ces deux outils.
 
 ---
 
-## Fonctionnalités
+## Ce que fait l'extension
 
-### Comparaison CIEL ↔ OLAF
+### Contours CIEL ↔ OLAF
 
-L'extension récupère les données OLAF avec vos identifiants et colorie les cellules du planning CIEL en fonction de leur cohérence :
+Chaque case congé ou stage du cahier reçoit un contour et une pastille de couleur selon ce qu'OLAF contient pour le même agent, le même jour.
 
-**Cellules ALPHA (congé côté CIEL) :**
 | Couleur | Signification |
 |---|---|
-| 🟢 Vert foncé | Validé dans OLAF (statut accordé) |
-| 🟡 Orange | En attente dans OLAF (statut envoyé) |
-| 🔴 Rouge | Absent d'OLAF |
-| 🟣 Violet | Inversion de type (marqué BETA dans OLAF) |
+| 🟢 Vert | Congé validé dans OLAF, ou stage présent dans OLAF |
+| 🟠 Orange | Congé en attente dans OLAF |
+| 🔴 Rouge | Présent dans CIEL, absent d'OLAF |
+| 🟣 Violet | Type inversé (congé d'un côté, stage de l'autre) |
+| 🔵 Bleu clair | Présent dans OLAF, rien dans CIEL |
+| 🔵 Bleu | OLAF pas encore chargé |
 
-**Cellules BETA (remplacement côté CIEL) :**
-| Couleur | Signification |
-|---|---|
-| 🟢 Vert clair | Présent dans OLAF BETA |
-| 🔵 Bleu | Absent de CIEL mais présent dans OLAF |
-| 🔴 Rouge | Absent d'OLAF |
-| 🟣 Violet | Inversion de type (marqué ALPHA dans OLAF) |
+La comparaison porte sur toute la période affichée, même à cheval sur plusieurs mois, et se refait à chaque changement de période.
 
-### Astérisques ★ sur les remplacements
+### Correspondances de noms
 
-Les jours de repos avec remplacement OLAF sont signalés par un astérisque ★ au-dessus de la colonne cycle correspondante. Un tooltip au survol affiche le détail.
+Les agents sont rapprochés automatiquement d'après leur nom, y compris les noms composés. Une fois OLAF chargé :
 
-### Compteurs
+- un **?** orange à droite d'un nom signale une ligne sans agent OLAF correspondant (rien n'est comparé sur cette ligne) ;
+- un clic sur ce repère, ou sur le **⇄** qui apparaît au survol des autres lignes, ouvre un sélecteur pour choisir l'agent OLAF à la main, revenir au rapprochement automatique, ou déclarer la ligne « pas dans OLAF » ;
+- les choix manuels sont listés dans les paramètres et se retirent d'un clic.
 
-ECLAIR affiche désormais nativement ses lignes α et β dans l'entête du cahier : l'extension ne les duplique plus.
+### Demandes de remplacement
 
-### Envoi de congés depuis CIEL
+Les jours de repos qui portent une demande de remplacement sont signalés par une étoile ★ dans la ligne des cycles. Le détail s'affiche au survol.
 
-Posez vos congés directement depuis le panneau, sans quitter CIEL. Les types disponibles sont chargés dynamiquement depuis OLAF selon votre profil et votre affectation courante.
+### Poser un congé depuis CIEL
 
-### Connexion OLAF
+Le panneau permet de poser un congé OLAF sans quitter le cahier. Les types proposés sont ceux de votre profil OLAF ; les conflits éventuels sont affichés avant validation.
 
-Deux possibilités, au choix :
+### Visite guidée
 
-- **Session navigateur** (recommandé) : connectez-vous à OLAF dans un onglet, l'extension réutilise cette session. Aucun identifiant à saisir.
-- **Identifiants dans le panneau** : login et mot de passe OLAF, mémorisables. Ils ne quittent jamais votre navigateur.
+À la première utilisation, un tuto présente chaque zone en la mettant en lumière. Le bouton **Voir le tuto** du panneau permet de le relancer.
 
 ---
 
@@ -53,14 +51,14 @@ Deux possibilités, au choix :
 
 ### Chrome / Edge
 
-1. Téléchargez l'archive `dist/olafxciel-x.y.z.zip` (ou clonez le dépôt) et dézippez-la
-2. Ouvrez `chrome://extensions` (ou `edge://extensions`), activez le **mode développeur**
-3. **Charger l'extension non empaquetée** → sélectionnez le dossier contenant `manifest.json`
+1. Récupérez l'archive `olafxciel-x.y.z.zip` (ou clonez le dépôt) et dézippez-la.
+2. Ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **mode développeur**.
+3. **Charger l'extension non empaquetée**, puis sélectionnez le dossier qui contient `manifest.json`.
 
 ### Firefox
 
-- Version signée : fichier `.xpi` fourni dans les releases (ou Mozilla Add-ons)
-- Test : `about:debugging#/runtime/this-firefox` → **Charger un module complémentaire temporaire** → `manifest.json`
+- Version signée : fichier `.xpi` (Mozilla Add-ons).
+- Pour tester : `about:debugging#/runtime/this-firefox`, **Charger un module complémentaire temporaire**, puis `manifest.json`.
 
 ### Depuis les sources
 
@@ -69,122 +67,86 @@ git clone https://github.com/22dewey22/olafxciel.git
 cd olafxciel && ./build.sh   # → dist/olafxciel-<version>.zip
 ```
 
----
-
-## Utilisation
-
-### 1. Première ouverture
-
-Ouvrez `https://www.icnagenda.fr/ciel/`. Un panneau apparaît sur la page. Activez les contours avec le toggle **Actif/Inactif**.
-
-### 2. Cycle de travail
-
-Le cycle (J1, longueur, jours travaillés) est lu directement dans ECLAIR. Dans **⚙ Paramètres**, vous pouvez seulement changer les jours comptés comme travaillés, et revenir à la config ECLAIR d'un clic.
-
-### 3. Charger les données OLAF
-
-1. Connectez-vous à OLAF dans un onglet (bouton **Ouvrir OLAF**), ou saisissez vos identifiants dans le panneau
-2. Cliquez sur **Charger OLAF**
-3. Les contours se mettent à jour pour toute la période affichée, même sur plusieurs mois
-
-**Recharger au changement de période** (activé par défaut) recharge OLAF automatiquement quand vous changez la période dans ECLAIR.
-
-### 4. Poser un congé
-
-1. Cliquez sur **+ Nouveau congé** dans le panneau
-2. Sélectionnez le type de congé (chargé depuis votre profil OLAF)
-3. Choisissez les dates
-4. Cliquez sur **Envoyer**
-
-En cas de collision ou de décompte insuffisant, une popup de confirmation s'affiche avant de valider.
-
-> Le module congés nécessite que vos identifiants soient renseignés dans le panneau. Il est indisponible pour les profils sans congés auto-posables (certains chefs, autres centres).
-
-### 5. Mode apprentissage (optionnel)
-
-Si certaines cellules ne sont pas détectées automatiquement :
-
-1. Dans **⚙ Paramètres**, sélectionnez **Congé** ou **Stage**
-2. Cliquez sur les cases du cahier à associer à ce type
-3. Repassez en **Normal**
+Aucune dépendance ni étape de compilation : `build.sh` se contente de zipper les sources.
 
 ---
 
-## Permissions
+## Prise en main
+
+1. **Ouvrez le cahier** ECLAIR. Le panneau « OLAF × CIEL » apparaît ; il se déplace par son bandeau et se réduit avec **–**.
+2. **Connectez-vous à OLAF** : bouton **Ouvrir OLAF**, connexion dans l'onglet, retour sur le cahier. La pastille du panneau passe au vert.
+3. **Chargez OLAF** avec le bouton du même nom. Par la suite, OLAF se recharge tout seul au changement de période (option activée par défaut).
+4. **Apprenez vos cases**, une seule fois : dans **⚙ Paramètres**, choisissez **Congé** ou **Stage**, puis cliquez dans le cahier sur une case de ce type. Toutes les cases de la même classe sont reconnues. Repassez sur **Normal** pour finir.
+5. **Vérifiez les noms** : traitez les éventuels **?** orange (voir « Correspondances de noms »).
+
+Le cycle de travail est lu dans ECLAIR. Dans les paramètres, vous pouvez seulement changer les jours comptés comme travaillés, et revenir à la configuration ECLAIR d'un clic.
+
+---
+
+## Connexion à OLAF
+
+Deux possibilités :
+
+- **Session du navigateur** (recommandé) : si vous êtes connecté à OLAF dans un onglet, l'extension réutilise cette session. Rien à saisir.
+- **Identifiants dans le panneau** (optionnel) : login et mot de passe OLAF, mémorisés seulement si vous cochez **Mémoriser**.
+
+---
+
+## Confidentialité
+
+- L'extension ne communique qu'avec le site du cahier et avec OLAF. **Aucun serveur tiers, aucune télémétrie.**
+- Les données de planning restent en mémoire, le temps de la session : elles ne sont pas enregistrées.
+- Sont enregistrés dans le stockage local de l'extension : vos réglages (classes de cases apprises, jours travaillés, position du panneau), les correspondances manuelles sous forme d'**identifiants numériques uniquement, sans aucun nom**, et vos identifiants OLAF si vous avez choisi de les mémoriser.
+- Les identifiants mémorisés ne sont pas chiffrés : sur un poste partagé, préférez la session du navigateur.
+
+### Permissions demandées
 
 | Permission | Usage |
 |---|---|
-| `storage` | Sauvegarde des préférences (identifiants optionnels, jours travaillés, position du panneau) |
-| `*://www.icnagenda.fr/ciel/*` | Accès au cahier CIEL / ECLAIR |
-| `*://olafatco.dsna.aviation-civile.gouv.fr/*` | Appels OLAF depuis le script d'arrière-plan |
-
-**Vos identifiants ne sont jamais envoyés ailleurs que vers OLAF. Aucune donnée ne quitte votre navigateur.**
+| `storage` | Réglages de l'extension (voir ci-dessus) |
+| `*://www.icnagenda.fr/ciel/*` | Lecture et annotation du cahier |
+| `*://olafatco.dsna.aviation-civile.gouv.fr/*` | Requêtes OLAF depuis le script d'arrière-plan |
 
 ---
 
 ## FAQ
 
-**Les contours n'apparaissent pas**
-Vérifiez que le toggle est sur **Actif**. Rechargez la page CIEL. Assurez-vous d'être sur `www.icnagenda.fr/ciel/uciel.php`.
+**Les contours n'apparaissent pas.**
+Vérifiez que l'interrupteur **Contours CIEL ↔ OLAF** est actif, puis rechargez le cahier. Si les cases restent sans contour, elles ne sont pas encore apprises (étape 4 de la prise en main).
 
-**OLAF « non connecté »**
-Ouvrez OLAF dans un onglet et connectez-vous, puis cliquez **Tester**. Sinon saisissez vos identifiants dans le panneau. Vérifiez l'absence de bloqueur de requêtes sur le domaine OLAF.
+**OLAF reste « non connecté ».**
+Ouvrez OLAF dans un onglet du même navigateur et connectez-vous, puis cliquez **Charger OLAF**. Vérifiez qu'aucun bloqueur ne filtre les requêtes vers OLAF.
 
-**Le module congés affiche "non disponible"**
-Votre profil ne comporte pas de congés auto-posables sur l'affectation courante (chef d'équipe, autre centre, stagiaire en phase TPA…). Utilisez directement l'interface OLAF dans ce cas.
+**Une ligne entière reste sans comparaison.**
+Regardez s'il y a un **?** orange à droite du nom : l'agent n'a pas été retrouvé dans OLAF. Cliquez dessus pour l'associer.
 
-**Un congé n'est pas détecté en ALPHA/BETA**
-Utilisez le mode apprentissage pour ajouter manuellement la classe correspondante.
-
----
-
-## Signaler un bug
-
-- **GitHub Issues** : https://github.com/22dewey22/olafxciel/issues
-- **Mozilla Add-ons** : Laissez un avis avec description détaillée
-
-Merci d'inclure : version Firefox, version extension, description du problème, capture d'écran si possible.
+**Le module congés indique « non disponible ».**
+Votre profil OLAF ne propose pas de congé auto-posable sur l'affectation courante. Passez par OLAF directement.
 
 ---
 
-## Changelog
+## Structure du dépôt
 
-### v0.5.0
-- ✨ Compatibilité ECLAIR (`uciel.php`, période libre, rechargement AJAX)
-- ✨ Manifest V3 commun Chrome / Edge / Firefox, appels OLAF via le script d'arrière-plan
-- ✨ OLAF via la session du navigateur, identifiants optionnels
-- ✨ Cycle lu dans ECLAIR, nouvelle interface du panneau
-- 🗑️ Lignes de totaux (ECLAIR affiche ses propres lignes α/β)
+```
+manifest.json        Manifest V3 commun Chrome / Edge / Firefox
+background.js        Script d'arrière-plan : relais des requêtes OLAF
+shared/              Constantes, stockage, règles de classification
+content/core/        Accès au DOM du cahier, orchestration
+content/agents/      Lignes du cahier et rapprochement des noms
+content/services/    Client OLAF, contours, remplacements, congés
+content/ui/          Panneau, correspondances, visite guidée
+```
 
-### v0.4.0
-- ✨ Module d'envoi de congés depuis CIEL (types chargés dynamiquement, gestion collisions/décompte)
-- ✨ Récupération de l'ID agent via `pageData.php` (plus de comparaison de noms)
-- ✨ Position et état du panneau sauvegardés entre sessions
-- ♻️ Données OLAF en mémoire (plus de cache storage entre sessions)
-- ♻️ Cache agents en mémoire uniquement
-- 🐛 Fix `addAsteriskAboveColumn` : alignement positionnel des cellules cycles (robuste quelle que soit la config CIEL)
+---
 
-### v0.3.0
-- ✨ Astérisques ★ sur les jours de repos avec remplacement OLAF
-- ✨ Tooltip détail au survol des astérisques
-- ✨ Dropdown menus CIEL-style pour les settings
-- 🐛 Fix URL CIEL (`/ciel/ciel.php?mois=&annee=`)
+## Signaler un problème
 
-### v0.2.0
-- ✨ Statuts alpha : vert validé / orange en attente / rouge absent
-- ✨ Badge pastille colorée dans le coin des cellules
-- ✨ Détection agents absents de CIEL mais présents dans OLAF
-- ✨ Cache agents avec fetch profil incrémental
+Ouvrez une [issue GitHub](https://github.com/22dewey22/olafxciel/issues) en précisant le navigateur, la version de l'extension et ce que vous observez.
 
-### v0.1.0
-- ✨ Comparaison CIEL ↔ OLAF avec coloration alpha/beta
-- ✨ Cycle de travail configurable (J1, longueur, jours travaillés)
-- ✨ Mode apprentissage alpha/beta par clic
-- ✨ Totaux par jour en bas du tableau
-- ✨ Auto-chargement OLAF au changement de mois
+**Ne joignez pas de capture d'écran du cahier non floutée, ni de nom d'agent, ni d'identifiant** : les issues sont publiques.
 
 ---
 
 ## Licence
 
-MIT — voir fichier `LICENSE`.
+MIT, voir [LICENSE](LICENSE).

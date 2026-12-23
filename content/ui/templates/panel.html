@@ -51,6 +51,7 @@
         </div>
       </details>
       <div id="icn-olaf-status" class="icn-feedback" aria-live="polite"></div>
+      <div id="icn-alias-box" class="icn-alias-box" style="display:none;"></div>
     </section>
 
     <section class="icn-section">
@@ -70,11 +71,14 @@
         <li><i style="--c:#a855f7"></i>Type inversé (congé ↔ stage)</li>
         <li><i style="--c:#25b6eb"></i>Dans OLAF mais rien dans CIEL</li>
         <li><i style="--c:#2563eb"></i>OLAF non chargé</li>
+        <li><span class="icn-link-mark icn-link-mark--unmatched icn-link-mark--inline">?</span>Ligne sans correspondance OLAF (clic pour associer)</li>
         <li><span class="icn-legend-star">★</span>Rempla demandé sur un jour de repos</li>
       </ul>
     </details>
 
     <div id="icn-status-message" class="icn-feedback hidden" aria-live="polite"></div>
+
+    <button id="icn-tuto-btn" class="icn-btn icn-btn-primary icn-tuto-open" type="button">🎓 Voir le tuto</button>
   </div>
 
   <div id="icn-settings-panel" class="icn-settings">
@@ -98,6 +102,12 @@
     <div class="icn-set-section">
       <div class="icn-set-label">Stages (beta) <span id="icn-beta-count" class="icn-badge">0</span></div>
       <div id="icn-beta-list" class="icn-class-list"><span class="icn-empty">Aucune classe apprise</span></div>
+    </div>
+
+    <div class="icn-set-section">
+      <div class="icn-set-label">Correspondances de noms <span id="icn-alias-count" class="icn-badge">0</span></div>
+      <div class="icn-hint">Choix faits à la main quand le nom diffère entre OLAF et CIEL (nom d’usage, mariage…). Pour en ajouter ou en changer : cliquez sur le repère <b>?</b> / <b>⇄</b> à droite du nom dans le cahier.</div>
+      <div id="icn-alias-list" class="icn-class-list"><span class="icn-empty">Aucune correspondance manuelle</span></div>
     </div>
 
     <div class="icn-set-section">

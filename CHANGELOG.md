@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+### Added
+- **Correspondances de noms OLAF ↔ CIEL** : quand un agent porte un nom différent sur les deux outils (nom de naissance sur CIEL, nom marital sur OLAF…), le panneau propose de l'associer à un agent CIEL resté sans correspondance (même initiale de prénom en premier). L'association est mémorisée par identifiants, sans aucun nom, et se gère dans les paramètres.
+- **Lignes CIEL sans correspondance OLAF visibles dans le cahier** : une fois OLAF chargé, la case nom porte un « ? » orange (liseré + nom souligné) quand aucun agent OLAF n'a été rapproché de la ligne ; le panneau en rappelle le nombre.
+- **Correspondances modifiables à la main** : un clic sur le repère à droite du nom (« ? », ou « ⇄ » au survol d'une ligne déjà rapprochée) ouvre un sélecteur : choisir un autre agent OLAF, revenir au rapprochement automatique, ou déclarer la ligne « pas dans OLAF » pour ne plus la signaler. Un lien manuel est prioritaire sur le rapprochement par le nom.
+- **Visite guidée** : à la première utilisation, un tuto en 9 étapes met en lumière chaque zone (panneau, connexion OLAF, contours, apprentissage des cases, correspondances de noms, congés). Bouton « Voir le tuto » dans le panneau pour la revoir.
+
+### Changed
+- Changer une correspondance recalcule les contours sans réinterroger OLAF.
+
+### Fixed
+- Le volet paramètres n'hérite plus du centrage de texte d'ECLAIR.
+- Nom composé côté CIEL et nom simple côté OLAF (« DUPONT-MARTIN » / « MARTIN C. ») désormais rapprochés automatiquement.
+
 ## [0.5.0] - 2026-10-26
 
 ### Changed

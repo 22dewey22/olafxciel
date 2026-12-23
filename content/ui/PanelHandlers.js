@@ -88,8 +88,12 @@ class PanelHandlers {
       }
     });
 
+    // Visite guidée
+    this.q('#icn-tuto-btn')?.addEventListener('click', () => window.ICN_TUTO && window.ICN_TUTO.start());
+
     await this.initCycleConfig();
     await this.updateLearningLists();
+    await this.renderAliases();
   }
 
   // ── Connexion OLAF ──────────────────────────────────────────────────────
@@ -126,6 +130,108 @@ class PanelHandlers {
     } finally {
       btn.disabled = false;
     }
+  }
+
+  // ── Correspondances de noms OLAF ↔ CIEL ────────────────────────────────
+
+  /** Recalcule (sans réinterroger OLAF) si des données sont déjà affichées, sinon rafraîchit juste les listes. */
+  async _aliasesChanged() {
+    if (window.ICN_OUTLINE && window.ICN_OUTLINE.hasOlafData()) {
+      const r = await window.ICN_MAIN.loadOlaf({ force: true, reuse: true });
+      if (r.ok) this.ui.showStatus('Correspondances mises à jour', 'success');
+      else this.ui.showStatus(r.error || 'Échec du rechargement OLAF', 'error', { timeout: 8000 });
+    } else {
+      await this.renderAliases();
+    }
+  }
+
+  async renderAliases() {
+    const olaf = window.ICN_OLAF;
+    const box = this.q('#icn-alias-box');
+    const list = this.q('#icn-alias-list');
+    const count = this.q('#icn-alias-count');
+    const mk = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    };
+
+    if (box) {
+      box.innerHTML = '';
+      const pending = olaf.lastPending || [];
+      const unmatched = window.ICN_LINKS_UI ? window.ICN_LINKS_UI.countUnmatched() : 0;
+      box.style.display = pending.length || unmatched ? '' : 'none';
+
+      // Lignes CIEL sans agent OLAF : repérées dans le cahier
+      if (unmatched) {
+        const line = mk('div', 'icn-alias-summary');
+        line.appendChild(mk('span', 'icn-link-mark icn-link-mark--unmatched icn-link-mark--inline', '?'));
+        line.appendChild(mk('span', '', unmatched === 1
+          ? '1 ligne CIEL sans correspondance OLAF. Cliquez sur son « ? » dans le cahier pour l’associer.'
+          : `${unmatched} lignes CIEL sans correspondance OLAF. Cliquez sur leur « ? » dans le cahier pour les associer.`));
+        box.appendChild(line);
+      }
+
+      // Agents OLAF sans correspondance : proposition à confirmer
+      if (pending.length) box.appendChild(mk('div', 'icn-alias-title', 'Agents OLAF non retrouvés dans CIEL'));
+      for (const p of pending) {
+        const row = mk('div', 'icn-alias-row');
+        row.appendChild(mk('div', '', `${p.olafName} (OLAF) correspond à :`));
+        const select = mk('select');
+        if (p.candidates.length !== 1) select.appendChild(new Option('— choisir —', ''));
+        for (const c of p.candidates) select.appendChild(new Option(c.fullName, c.id));
+        for (const c of p.others) select.appendChild(new Option(c.fullName, c.id));
+        row.appendChild(select);
+        const actions = mk('div', 'icn-alias-actions');
+        const link = mk('button', 'icn-btn icn-btn-sm', 'Associer');
+        const ignore = mk('button', 'icn-btn icn-btn-sm', 'Ignorer');
+        link.type = ignore.type = 'button';
+        ignore.title = 'Cet agent OLAF n’est pas dans le cahier affiché : ne plus proposer';
+        link.addEventListener('click', async () => {
+          if (!select.value) return;
+          await olaf.setAlias(p.olafId, select.value);
+          await this._aliasesChanged();
+        });
+        ignore.addEventListener('click', async () => {
+          await olaf.setAlias(p.olafId, null);
+          await this._aliasesChanged();
+        });
+        actions.append(link, ignore);
+        row.appendChild(actions);
+        box.appendChild(row);
+      }
+    }
+
+    // Choix manuels enregistrés (volet paramètres)
+    if (!list) return;
+    const aliases = await olaf.loadAliases();
+    const unlinked = await olaf.loadCielUnlinked();
+    const ids = Object.keys(aliases);
+    if (count) count.textContent = ids.length + unlinked.length;
+    list.innerHTML = '';
+    if (!ids.length && !unlinked.length) { list.appendChild(mk('span', 'icn-empty', 'Aucune correspondance manuelle')); return; }
+    const cielCache = (window.ICN_AGENTS && window.ICN_AGENTS._cache) || {};
+    const cielLabel = (id) => (cielCache[id] ? cielCache[id].fullName : `CIEL n°${id}`);
+    const addItem = (text, onRemove) => {
+      const item = mk('div', 'icn-class-item');
+      item.appendChild(mk('span', '', text));
+      const rm = mk('button', 'icn-class-remove', '×');
+      rm.type = 'button';
+      rm.title = 'Retirer (retour au rapprochement automatique)';
+      rm.addEventListener('click', async () => {
+        await onRemove();
+        await this._aliasesChanged();
+      });
+      item.appendChild(rm);
+      list.appendChild(item);
+    };
+    for (const olafId of ids) {
+      const cielId = aliases[olafId];
+      const olafName = (olaf.lastOlafAgents || {})[olafId] || `OLAF n°${olafId}`;
+      addItem(cielId === null ? `${olafName} (OLAF) : ignoré` : `${cielLabel(cielId)} ⇄ ${olafName}`, () => olaf.removeAlias(olafId));
+    }
+    for (const cielId of unlinked) addItem(`${cielLabel(cielId)} : pas dans OLAF`, () => olaf.setLink(cielId, 'auto'));
   }
 
   // ── Cycle ───────────────────────────────────────────────────────────────

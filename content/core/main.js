@@ -1,7 +1,7 @@
 /**
  * Orchestrateur.
  *
- * Contours et étoiles sont (re)calculés :
+ * Contours, étoiles et repères de correspondance sont (re)calculés :
  *  1. à l'arrivée sur la page (avec auto-chargement OLAF si activé) ;
  *  2. quand ECLAIR remplace la grille (événement `uciel:grid-updated`, ou
  *     remplacement de table#ciel détecté par observer) ;
@@ -24,7 +24,7 @@
   /**
    * Charge OLAF pour la période affichée. { force } ignore le cache mémoire.
    */
-  async function loadOlaf({ force = false } = {}) {
+  async function loadOlaf({ force = false, reuse = false } = {}) {
     const period = window.ICN_DOM.getPeriod();
     if (!period) return { ok: false, error: 'Période CIEL introuvable' };
     if (!force && olafPeriodKey === period.key && window.ICN_OUTLINE.hasOlafData()) {
@@ -34,7 +34,7 @@
     const cible = await window.ICN_OLAF.detectCible();
     if (!cible.ok) return { ok: false, error: cible.error };
 
-    let report = await window.ICN_OLAF.buildReport({ months: period.months, cible: cible.cible });
+    let report = await window.ICN_OLAF.buildReport({ months: period.months, cible: cible.cible, reuse });
     if (!report.ok && cible.cached) {
       // La cible mémorisée peut être périmée : on la redétecte une fois
       const again = await window.ICN_OLAF.detectCible(true);
@@ -46,6 +46,7 @@
     for (const d of report.days || []) data[d.day_str] = { alpha: d.alpha, beta: d.beta };
     window.ICN_OUTLINE.setOlafData(data);
     olafPeriodKey = period.key;
+    if (window.ICN_PANEL_HANDLERS_INSTANCE) await window.ICN_PANEL_HANDLERS_INSTANCE.renderAliases();
     await applyAll();
     return { ok: true, days: Object.keys(data).length };
   }
@@ -71,6 +72,7 @@
     try {
       if (window.ICN_OUTLINE) await window.ICN_OUTLINE.apply();
       if (window.ICN_REMPLA_DISPLAY) await window.ICN_REMPLA_DISPLAY.apply();
+      if (window.ICN_LINKS_UI) window.ICN_LINKS_UI.apply();
     } catch (e) {
       window.ICN_DEBUG.error('[ICN] applyAll :', e);
     } finally {
@@ -82,6 +84,7 @@
   async function clearAll() {
     if (window.ICN_OUTLINE) await window.ICN_OUTLINE.clearAll();
     if (window.ICN_REMPLA_DISPLAY) window.ICN_REMPLA_DISPLAY.clearAll();
+    if (window.ICN_LINKS_UI) window.ICN_LINKS_UI.clearAll();
     window.ICN_DOM.eclairRemerge();
   }
 
@@ -142,6 +145,7 @@
     document.addEventListener('uciel:grid-updated', () => onGridChanged('uciel:grid-updated'));
     installHostObserver();
     window.ICN_DEBUG.log('[ICN] prêt');
+    if (window.ICN_TUTO) await window.ICN_TUTO.startIfFirstUse();
   }
 
   window.ICN_MAIN = { applyAll, clearAll, loadOlaf };

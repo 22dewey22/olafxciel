@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OLAF x CIEL",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Compare les plannings CIEL (ECLAIR) et OLAF directement dans le cahier, et permet de poser ses congés OLAF depuis CIEL.",
   "author": "Dewey",
   "homepage_url": "https://github.com/22dewey22/olafxciel",
@@ -89,6 +89,8 @@
         "content/ui/PanelUI.js",
         "content/ui/PanelHandlers.js",
         "content/ui/CongesUI.js",
+        "content/ui/AgentLinksUI.js",
+        "content/ui/TutorialUI.js",
 
         "content/core/main.js"
       ],

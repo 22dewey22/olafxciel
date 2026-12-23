@@ -30,6 +30,7 @@
   box-shadow: 0 10px 30px rgba(31, 41, 51, .18), 0 1px 3px rgba(31, 41, 51, .12);
   z-index: 9999999;
   font: 12px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  text-align: left;
   box-sizing: border-box;
 }
 .icn-panel *, .icn-panel *::before, .icn-panel *::after { box-sizing: border-box; }
@@ -190,6 +191,16 @@
 .icn-feedback.success { display: block; background: #dcfce7; color: var(--icn-green); }
 .icn-feedback.error   { display: block; background: #fee2e2; color: #b91c1c; }
 
+/* ── Correspondances de noms OLAF ↔ CIEL ─────────────────── */
+.icn-alias-box { margin-top: 8px; padding: 6px 8px; border-radius: 7px; background: #fff4d6; color: #92400e; font-size: 11px; }
+.icn-alias-title { font-weight: 700; margin-bottom: 4px; }
+.icn-alias-summary { display: flex; align-items: flex-start; gap: 6px; padding-bottom: 4px; }
+.icn-alias-summary + .icn-alias-title { margin-top: 4px; }
+.icn-alias-row { padding: 4px 0; border-top: 1px solid rgba(146,64,14,.18); }
+.icn-alias-row select { width: 100%; margin: 3px 0; border: 1px solid var(--icn-border); border-radius: 6px; padding: 3px 4px; font: inherit; background: #fff; }
+.icn-alias-actions { display: flex; gap: 6px; }
+.icn-alias-actions .icn-btn { flex: 1; }
+
 /* ── Paramètres (volet gauche) ───────────────────────────── */
 .icn-settings {
   position: absolute;
@@ -273,3 +284,74 @@
 .icn-rempla-day { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(239,68,68,.35); }
 .icn-rempla-date { font-weight: 600; color: #fecaca; }
 .icn-rempla-item { margin-left: 8px; }
+
+/* ── Correspondance ligne CIEL ↔ agent OLAF (case nom du cahier) ── */
+.icn-link-mark {
+  position: absolute; top: 50%; right: 2px; transform: translateY(-50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 700 10px/1 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  cursor: pointer; user-select: none; z-index: 5;
+  background: #fff; color: #3d6ea5; border: 1px solid #b9cbe0;
+  box-shadow: 0 1px 2px rgba(31,41,51,.2);
+}
+.icn-link-mark:hover { filter: brightness(.93); }
+.icn-link-mark--unmatched { background: #f59e0b; border-color: #b45309; color: #fff; }
+.icn-link-mark--manual { background: #3d6ea5; border-color: #2c5384; color: #fff; }
+.icn-link-mark--none { background: #e5e9ef; border-color: #c3ccd6; color: #6b7a8c; }
+.icn-link-mark--auto { opacity: 0; transition: opacity .1s; }
+tr:hover > td > .icn-link-mark--auto { opacity: 1; }
+.icn-link-mark--inline { position: static; transform: none; flex: none; cursor: default; box-shadow: none; }
+td.icn-eff-unmatched { box-shadow: inset 3px 0 0 #f59e0b; }
+td.icn-eff-unmatched a { text-decoration: underline wavy #f59e0b; text-underline-offset: 2px; }
+
+.icn-link-pop {
+  position: fixed; z-index: 10000001; width: 250px;
+  background: #fff; color: #1f2933; border: 1px solid #d9e1ea; border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(31,41,51,.25), 0 1px 3px rgba(31,41,51,.12);
+  padding: 10px 12px; text-align: left;
+  font: 12px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  box-sizing: border-box;
+}
+.icn-link-pop * { box-sizing: border-box; }
+.icn-link-pop-title { font-weight: 700; font-size: 13px; color: #2c5384; }
+.icn-link-pop-state { font-size: 11px; color: #6b7a8c; margin: 2px 0 8px; }
+.icn-link-pop-state--unmatched { color: #92400e; }
+.icn-link-pop-label { display: block; font-size: 11px; font-weight: 600; color: #6b7a8c; margin-bottom: 3px; }
+.icn-link-pop-select { width: 100%; border: 1px solid #d9e1ea; border-radius: 7px; padding: 5px 6px; font: inherit; background: #fff; color: inherit; }
+.icn-link-pop-warn { margin-top: 6px; padding: 4px 6px; border-radius: 6px; background: #fff4d6; color: #92400e; font-size: 11px; }
+.icn-link-pop-actions { display: flex; gap: 6px; margin-top: 10px; }
+.icn-link-pop-btn { flex: 1; border: 1px solid #d9e1ea; background: #fff; color: #1f2933; border-radius: 7px; padding: 5px 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.icn-link-pop-btn:hover { background: #e8f0f9; }
+.icn-link-pop-btn--primary { background: #3d6ea5; border-color: #2c5384; color: #fff; }
+.icn-link-pop-btn--primary:hover { background: #2c5384; }
+.icn-link-pop-btn:disabled { opacity: .55; cursor: default; }
+
+/* ── Visite guidée ───────────────────────────────────────── */
+.icn-tuto-open { display: block; width: calc(100% - 24px); margin: 10px 12px 6px; padding: 9px 10px; font-size: 13px; }
+.icn-tuto-block { position: fixed; inset: 0; z-index: 10000002; background: transparent; cursor: default; }
+.icn-tuto-spot {
+  position: fixed; z-index: 10000003; pointer-events: none; border-radius: 10px;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 0 200vmax rgba(15, 23, 42, .62);
+  transition: left .35s ease, top .35s ease, width .35s ease, height .35s ease;
+}
+.icn-tuto-spot--none { box-shadow: 0 0 0 200vmax rgba(15, 23, 42, .62); }
+.icn-tuto-card {
+  position: fixed; z-index: 10000004; width: 320px; max-width: calc(100vw - 16px);
+  background: #fff; color: #1f2933; border-radius: 12px; padding: 14px 16px 12px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.4); text-align: left;
+  font: 13px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  box-sizing: border-box; transition: left .35s ease, top .35s ease;
+}
+.icn-tuto-card * { box-sizing: border-box; }
+.icn-tuto-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.icn-tuto-title { font-weight: 700; font-size: 15px; color: #2c5384; }
+.icn-tuto-count { font-size: 11px; color: #6b7a8c; white-space: nowrap; }
+.icn-tuto-text .icn-link-mark--inline { display: inline-flex; vertical-align: -2px; }
+.icn-tuto-actions { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.icn-tuto-skip { margin-right: auto; border: none; background: none; color: #6b7a8c; font: inherit; font-size: 12px; cursor: pointer; padding: 4px 0; text-decoration: underline; }
+.icn-tuto-btn { border: 1px solid #d9e1ea; background: #fff; color: #1f2933; border-radius: 7px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; }
+.icn-tuto-btn:hover { background: #e8f0f9; }
+.icn-tuto-btn:disabled { opacity: .45; cursor: default; }
+.icn-tuto-next { background: #3d6ea5; border-color: #2c5384; color: #fff; }
+.icn-tuto-next:hover { background: #2c5384; }
